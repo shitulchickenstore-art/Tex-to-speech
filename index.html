@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stage Speech - Play & Download</title>
+    <style>
+        /* আধুনিক স্ট্যাটাস স্টাইল ডিজাইন */
+        * { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        
+        body {
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: white;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            padding: 30px;
+            border-radius: 25px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+            text-align: center;
+        }
+
+        h1 { font-size: 22px; color: #00d2ff; margin-bottom: 20px; text-transform: uppercase; }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid #444;
+            border-radius: 15px;
+            padding: 15px;
+            color: #fff;
+            font-size: 16px;
+            resize: none;
+            outline: none;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .control-group { text-align: left; }
+        label { font-size: 12px; color: #aaa; margin-left: 5px; }
+
+        select, input[type="range"] {
+            width: 100%;
+            padding: 8px;
+            background: #1e272e;
+            color: white;
+            border: 1px solid #444;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .main-btns { display: flex; gap: 10px; }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 50px;
+            border: none;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .play-btn { background: #00d2ff; color: #000; }
+        .stop-btn { background: #485460; color: white; }
+        .download-btn { 
+            background: #ff3f34; 
+            color: white; 
+            margin-top: 5px;
+            width: 100%;
+        }
+
+        button:hover { transform: scale(1.03); opacity: 0.9; }
+        
+        .footer { font-size: 10px; color: #777; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🎙️ Stage Audio Pro</h1>
+        
+        <textarea id="textInput" placeholder="আপনার স্ট্যাটাস এখানে লিখুন...">नमस्कार दोस्तों, आप सभी का स्वागत है।</textarea>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label>ভাষা (Language)</label>
+                <select id="langSelect" onchange="filterVoices()">
+                    <option value="hi-IN" selected>Hindi (हिन्दी)</option>
+                    <option value="bn-IN">Bengali (বাংলা)</option>
+                    <option value="en-US">English</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>কণ্ঠ (Gender)</label>
+                <select id="genderSelect" onchange="filterVoices()">
+                    <option value="female">মেয়ে (Female)</option>
+                    <option value="male">ছেলে (Male)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- প্লেব্যাকের জন্য স্লাইডার -->
+        <div class="controls" style="margin-bottom: 10px;">
+            <div class="control-group">
+                <label>গতি (Speed)</label>
+                <input type="range" id="rate" min="0.5" max="1.5" value="0.9" step="0.1">
+            </div>
+            <div class="control-group">
+                <label>সুর (Pitch)</label>
+                <input type="range" id="pitch" min="0.5" max="2" value="1.1" step="0.1">
+            </div>
+        </div>
+
+        <div class="control-group" style="margin-bottom: 15px;">
+            <label>ভয়েস লিস্ট (Playback Voice)</label>
+            <select id="voiceSelect"></select>
+        </div>
+
+        <div class="buttons">
+            <div class="main-btns">
+                <button class="play-btn" onclick="speak()">▶ প্লে (Play)</button>
+                <button class="stop-btn" onclick="stop()">⏹ স্টপ (Stop)</button>
+            </div>
+            <button class="download-btn" onclick="downloadAudio()">📥 MP3 ডাউনলোড করুন</button>
+        </div>
+
+        <div class="footer">
+            * ডাউনলোড ফাইলটি হাই-কোয়ালিটি স্ট্যান্ডার্ড ভয়েসে হবে।
+        </div>
+    </div>
+
+    <script>
+        const synth = window.speechSynthesis;
+        const voiceSelect = document.getElementById('voiceSelect');
+        const langSelect = document.getElementById('langSelect');
+        const genderSelect = document.getElementById('genderSelect');
+        const textInput = document.getElementById('textInput');
+        
+        let allVoices = [];
+
+        function loadVoices() {
+            allVoices = synth.getVoices();
+            filterVoices();
+        }
+
+        function filterVoices() {
+            const lang = langSelect.value.split('-')[0]; // hi, bn, etc.
+            const gender = genderSelect.value;
+            voiceSelect.innerHTML = '';
+
+            const filtered = allVoices.filter(v => {
+                const name = v.name.toLowerCase();
+                const isLang = v.lang.startsWith(lang);
+                let isGender = true;
+                if(gender === 'female') isGender = name.includes('female') || name.includes('zira') || name.includes('kalpana') || name.includes('google हिन्दी') || name.includes('shravani');
+                if(gender === 'male') isGender = name.includes('male') || name.includes('david') || name.includes('hemant') || name.includes('ravi');
+                return isLang && isGender;
+            });
+
+            filtered.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.name;
+                opt.textContent = v.name;
+                voiceSelect.appendChild(opt);
+            });
+        }
+
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+        loadVoices();
+
+        // প্লে করার ফাংশন (ডিভাইসের ভয়েস ব্যবহার করে)
+        function speak() {
+            if (synth.speaking) synth.cancel();
+            const utter = new SpeechSynthesisUtterance(textInput.value);
+            utter.voice = allVoices.find(v => v.name === voiceSelect.value);
+            utter.rate = document.getElementById('rate').value;
+            utter.pitch = document.getElementById('pitch').value;
+            synth.speak(utter);
+        }
+
+        function stop() { synth.cancel(); }
+
+        // ডাউনলোড করার ফাংশন (Google TTS API ব্যবহার করে)
+        function downloadAudio() {
+            const text = encodeURIComponent(textInput.value);
+            const lang = langSelect.value;
+            // Google TTS API URL
+            const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${text}&tl=${lang}&client=tw-ob`;
+            
+            // একটি অদৃশ্য লিঙ্ক তৈরি করে ডাউনলোড শুরু করা
+            const a = document.createElement('a');
+            a.href = url;
+            a.target = '_blank'; // কিছু ব্রাউজারে সরাসরি ডাউনলোডের জন্য নতুন ট্যাব লাগে
+            a.download = 'speech.mp3';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            
+            alert("আপনার অডিও ফাইলটি তৈরি হচ্ছে। কিছুক্ষণের মধ্যে ডাউনলোড শুরু হবে।");
+        }
+    </script>
+</body>
+</html>
